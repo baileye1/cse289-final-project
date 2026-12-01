@@ -1,10 +1,66 @@
 extends Unit
 
+const MIN_DISTANCE: float = 100.0
+const PREFERRED_DISTANCE: float = 200.0
+const MAX_RANGE: float = 300.0
+const CONE_COOLDOWN: float = 6.0
+
+var cone_left
+
 func _ready() -> void:
-	pass
+	cone_left = 0.0
 
 func _physics_process(delta: float) -> void:
-	pass
+	if is_dead:
+		return
+	
+	var target: Unit = find_nearest_enemy()
+	if target == null:
+		velocity = Vector2.ZERO
+		move_and_slide()
+		return
+		
+	var distance: float = position.distance_to(target.position)
+	if distance < MIN_DISTANCE:
+		velocity = target.position.direction_to(position) * MOVEMENT_SPEED
+	elif distance > PREFERRED_DISTANCE:
+		velocity = position.direction_to(target.position) * MOVEMENT_SPEED
+	else:
+		velocity = Vector2.ZERO
+	move_and_slide()
+	
+	if distance <= MAX_RANGE:
+		throw_at(target)
+	
+func find_nearest_enemy() -> Unit:
+	var nearest: Unit = null
+	for enemy in GameManager.left_team_units:
+		if nearest == null:
+			nearest = enemy
+		if enemy.is_dead:
+			continue
+		elif position.distance_to(enemy.position) < position.distance_to(nearest.position):
+			nearest = enemy
+	return nearest
+	
+func throw_at(target: Unit) -> void:
+	var direction: Vector2 = position.direction_to(target.position)
+	if cone_count(direction) >= 2:
+		cone_throw(direction)
+		cone_left = CONE_COOLDOWN
+	else:
+		single_throw(direction)
+	
+func cone_count(direction: Vector2) -> int:
+	var count: int = 0
+	for enemy in GameManager.left_team_units:
+		if enemy.is_dead:
+			continue
+		var offset: Vector2 = enemy.position - position
+		if offset.length() <= MAX_RANGE:
+			count += 1
+	return count
+
 
 # ====================================================
 # DO NOT MODIFY CODE BELOW.
