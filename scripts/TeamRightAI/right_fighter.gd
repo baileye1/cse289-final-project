@@ -1,10 +1,54 @@
 extends Unit
 
+const ATTACK_RANGE: float = 40.0
+const STOP_DISTANCE: float = 30.0
+
+var cleave_left
+
 func _ready() -> void:
-	pass
+	cleave_left = 0.0
 
 func _physics_process(delta: float) -> void:
-	pass
+	if is_dead:
+		return
+		
+	var target: Unit = find_nearest_enemy()
+	if target == null:
+		velocity = Vector2.ZERO
+	elif position.distance_to(target.position) > STOP_DISTANCE:
+		velocity = position.direction_to(target.position) * MOVEMENT_SPEED
+	else:
+		velocity = Vector2.ZERO
+	move_and_slide()
+	attack()
+	
+func find_nearest_enemy() -> Unit:
+	var nearest: Unit = null
+	for enemy in GameManager.left_team_units:
+		if nearest == null:
+			nearest = enemy
+		if enemy.is_dead:
+			continue
+		elif position.distance_to(enemy.position) < position.distance_to(nearest.position):
+			nearest = enemy
+	return nearest
+	
+func attack() -> void:
+	var in_reach: Array[Unit] = []
+	for enemy in GameManager.left_team_units:
+		if enemy.is_dead:
+			continue
+		if position.distance_to(enemy.position) <= ATTACK_RANGE:
+			in_reach.append(enemy)
+			
+	if in_reach.is_empty():
+		return
+		
+	if in_reach.size() >= 2 and cleave_left <= 0.0:
+		cleave_attack(in_reach)
+		cleave_left = cleave_cooldown
+	else:
+		sword_attack(in_reach[0])
 
 # ====================================================
 # DO NOT MODIFY CODE BELOW.
