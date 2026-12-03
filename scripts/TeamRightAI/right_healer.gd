@@ -19,7 +19,7 @@ func _physics_process(delta: float) -> void:
 	if enemy != null and position.distance_to(enemy.position) < 100.0:
 		velocity = (position - enemy.position).normalized() * MOVEMENT_SPEED
 	else: 
-		var support_position: Vector2 = find_support_position()
+		var support_position: Vector2 = team_ai.get_unit_position(self)
 		
 		if position.distance_to(support_position) > 20.0:
 			velocity = (support_position - position).normalized() * MOVEMENT_SPEED
