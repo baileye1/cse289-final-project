@@ -92,6 +92,14 @@ func _physics_process(delta: float) -> void:
 
 			velocity = escape_direction.normalized() * MOVEMENT_SPEED
 
+	if current_state != WizardState.ESCAPING:
+		var target_position: Vector2 = team_ai.get_unit_position(self)
+
+		if position.distance_to(target_position) > 20.0:
+			velocity = (target_position - position).normalized() * MOVEMENT_SPEED
+		else:
+			velocity = Vector2.ZERO
+
 	move_and_slide()
 
 	# Attempt the next attack in the combo.
