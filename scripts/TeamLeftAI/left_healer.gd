@@ -4,7 +4,103 @@ func _ready() -> void:
 	pass
 
 func _physics_process(delta: float) -> void:
-	pass
+	if is_dead:
+		return
+
+	# Heal multiple injured teammates
+	if count_injured_allies() >= 2:
+		heal_group()
+
+	var target: Unit = find_heal_target()
+
+	if target != null:
+		single_heal(target)
+
+	var enemy: Unit = find_nearest_enemy()
+
+	# Move away if an enemy gets too close
+	if enemy != null and position.distance_to(enemy.position) < 100.0:
+		velocity = (position - enemy.position).normalized() * MOVEMENT_SPEED
+	else:
+		var support_position: Vector2 = team_ai.get_unit_position(self)
+
+		if position.distance_to(support_position) > 20.0:
+			velocity = (support_position - position).normalized() * MOVEMENT_SPEED
+		else:
+			velocity = Vector2.ZERO
+
+	move_and_slide()
+
+# Find the teammate with the lowest health
+func find_heal_target() -> Unit:
+	var target: Unit = null
+	var lowest_health: float = 100.0
+
+	for ally in GameManager.left_team_units:
+		if not is_instance_valid(ally) or ally.is_dead:
+			continue
+
+		if position.distance_to(ally.position) > 350.0:
+			continue
+
+		if ally.current_health < lowest_health:
+			lowest_health = ally.current_health
+			target = ally
+
+	return target
+
+# Count nearby injured teammates
+func count_injured_allies() -> int:
+	var count: int = 0
+
+	for ally in GameManager.left_team_units:
+		if not is_instance_valid(ally) or ally.is_dead:
+			continue
+
+		if position.distance_to(ally.position) <= 90.0:
+			if ally.current_health <= 80.0:
+				count += 1
+
+	return count
+
+# Find the closest enemy
+func find_nearest_enemy() -> Unit:
+	var nearest_enemy: Unit = null
+	var closest_distance: float = INF
+
+	for enemy in GameManager.right_team_units:
+		if not is_instance_valid(enemy) or enemy.is_dead:
+			continue
+
+		var distance: float = position.distance_to(enemy.position)
+
+		if distance < closest_distance:
+			closest_distance = distance
+			nearest_enemy = enemy
+
+	return nearest_enemy
+
+# Find a position behind the team
+func find_support_position() -> Vector2:
+	var center: Vector2 = Vector2.ZERO
+	var count: int = 0
+
+	for ally in GameManager.left_team_units:
+		if not is_instance_valid(ally) or ally.is_dead:
+			continue
+
+		if ally == self:
+			continue
+
+		center += ally.position
+		count += 1
+
+	if count == 0:
+		return position
+
+	center = center / count
+
+	return center + Vector2(-70.0, 0.0)
 
 # ====================================================
 # DO NOT MODIFY CODE BELOW.
