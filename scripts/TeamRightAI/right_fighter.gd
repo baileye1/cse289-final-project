@@ -1,17 +1,23 @@
 extends Unit
 
+# How close an enemy must be for us to attack
 const ATTACK_RANGE: float = 40.0
+# How close to get to an enemy before we stop moving
 const STOP_DISTANCE: float = 30.0
 
+# Amount of seconds until cleave can be used again
 var cleave_left
 
 func _ready() -> void:
 	cleave_left = 0.0
 
+# Makes decisions on players decisions and movements
 func _physics_process(delta: float) -> void:
+	# Dead fighter does nothing
 	if is_dead:
 		return
-		
+	
+	# Walk to nearest enemy, and stop when we get close
 	var target: Unit = find_nearest_enemy()
 	if target == null:
 		velocity = Vector2.ZERO
@@ -22,18 +28,23 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	attack()
 	
+# Returns closest enemy
 func find_nearest_enemy() -> Unit:
 	var nearest: Unit = null
 	for enemy in GameManager.left_team_units:
 		if nearest == null:
 			nearest = enemy
+		# Skip dead enemy
 		if enemy.is_dead:
 			continue
+		# Keep which enemy is closest
 		elif position.distance_to(enemy.position) < position.distance_to(nearest.position):
 			nearest = enemy
 	return nearest
 	
+# Attacks enemies that are close enough to hit
 func attack() -> void:
+	# Collect living enemies within a swords reach
 	var in_reach: Array[Unit] = []
 	for enemy in GameManager.left_team_units:
 		if enemy.is_dead:
@@ -41,9 +52,11 @@ func attack() -> void:
 		if position.distance_to(enemy.position) <= ATTACK_RANGE:
 			in_reach.append(enemy)
 			
+	# Nobody is close so nothing to attack
 	if in_reach.is_empty():
 		return
 		
+	# Use cleave attack when 2 or more enemies are close, otherwise use sword
 	if in_reach.size() >= 2 and cleave_left <= 0.0:
 		cleave_attack(in_reach)
 		cleave_left = cleave_cooldown
