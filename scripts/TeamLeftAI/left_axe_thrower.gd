@@ -1,10 +1,90 @@
+
 extends Unit
+
+# Back away if enemy is closer than this
+const MIN_DISTANCE: float = 100.0
+# Walk closer if enemy is farther than this
+const PREFERRED_DISTANCE: float = 200.0
+# Throw if enemy is in this range
+const MAX_RANGE: float = 300.0
 
 func _ready() -> void:
 	pass
 
+
+# Makes decisions on player decisions and movements
 func _physics_process(delta: float) -> void:
-	pass
+	# Dead fighter does nothing
+	if is_dead:
+		return
+
+	# Find an enemy on the RIGHT team
+	var target: Unit = find_nearest_enemy()
+
+	# Stand still when no enemies are left
+	if target == null:
+		velocity = Vector2.ZERO
+		move_and_slide()
+		return
+
+	# Back away, move closer, or stay in same position
+	var distance: float = position.distance_to(target.position)
+
+	if distance < MIN_DISTANCE:
+		velocity = target.position.direction_to(position) * MOVEMENT_SPEED
+	elif distance > PREFERRED_DISTANCE:
+		velocity = position.direction_to(target.position) * MOVEMENT_SPEED
+	else:
+		velocity = Vector2.ZERO
+
+	move_and_slide()
+
+	# Throw axe if target is in range
+	if distance <= MAX_RANGE:
+		throw_at(target)
+
+
+# Returns closest living enemy on the RIGHT team
+func find_nearest_enemy() -> Unit:
+	var nearest: Unit = null
+	var lowest_distance: float = INF
+
+	for enemy in GameManager.right_team_units:
+		if not is_instance_valid(enemy) or enemy.is_dead:
+			continue
+
+		var distance: float = position.distance_to(enemy.position)
+
+		if distance < lowest_distance:
+			lowest_distance = distance
+			nearest = enemy
+
+	return nearest
+
+
+# Throw at target choosing between single axe and cone throw
+func throw_at(target: Unit) -> void:
+	var direction: Vector2 = position.direction_to(target.position)
+
+	# Use cone when 2 or more enemies are in range
+	if count_enemies_in_range() >= 2:
+		cone_throw(direction)
+	else:
+		single_throw(direction)
+
+
+# Counts living enemies within throwing range
+func count_enemies_in_range() -> int:
+	var count: int = 0
+
+	for enemy in GameManager.right_team_units:
+		if not is_instance_valid(enemy) or enemy.is_dead:
+			continue
+
+		if position.distance_to(enemy.position) <= MAX_RANGE:
+			count += 1
+
+	return count
 
 # ====================================================
 # DO NOT MODIFY CODE BELOW.
