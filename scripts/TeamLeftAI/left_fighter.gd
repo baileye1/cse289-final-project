@@ -1,10 +1,71 @@
+
 extends Unit
 
-func _ready() -> void:
-	pass
+# How close an enemy must be for us to attack
+const ATTACK_RANGE: float = 40.0
+# How close to get to an enemy before we stop moving
+const STOP_DISTANCE: float = 30.0
 
+
+# Makes decisions on player decisions and movements
 func _physics_process(delta: float) -> void:
-	pass
+	# Dead fighter does nothing
+	if is_dead:
+		return
+
+	# Walk to nearest enemy, and stop when we get close
+	var target: Unit = find_nearest_enemy()
+
+	if target == null:
+		velocity = Vector2.ZERO
+	elif position.distance_to(target.position) > STOP_DISTANCE:
+		velocity = position.direction_to(target.position) * MOVEMENT_SPEED
+	else:
+		velocity = Vector2.ZERO
+
+	move_and_slide()
+	attack()
+
+
+# Returns closest living enemy on the RIGHT team
+func find_nearest_enemy() -> Unit:
+	var nearest: Unit = null
+	var lowest_distance: float = INF
+
+	for enemy in GameManager.right_team_units:
+		if not is_instance_valid(enemy) or enemy.is_dead:
+			continue
+
+		var distance: float = position.distance_to(enemy.position)
+
+		if distance < lowest_distance:
+			lowest_distance = distance
+			nearest = enemy
+
+	return nearest
+
+
+# Attacks enemies that are close enough to hit
+func attack() -> void:
+	# Collect living enemies within a sword's reach
+	var in_reach: Array[Unit] = []
+
+	for enemy in GameManager.right_team_units:
+		if not is_instance_valid(enemy) or enemy.is_dead:
+			continue
+
+		if position.distance_to(enemy.position) <= ATTACK_RANGE:
+			in_reach.append(enemy)
+
+	# Nobody is close so nothing to attack
+	if in_reach.is_empty():
+		return
+
+	# Use cleave attack when 2 or more enemies are close
+	if in_reach.size() >= 2:
+		cleave_attack(in_reach)
+	else:
+		sword_attack(in_reach[0])
 
 # ====================================================
 # DO NOT MODIFY CODE BELOW.
