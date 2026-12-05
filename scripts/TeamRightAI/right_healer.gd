@@ -4,21 +4,24 @@ func _ready() -> void:
 	pass
 
 func _physics_process(delta: float) -> void:
+	# stop if the healer is dead
 	if is_dead:
 		return
+	# Use group healing if 2 or more is hurt
 	if count_injured_allies() >= 2:
 		heal_group()
-	
+	# Heal the ally with the loweest health
 	var target: Unit = find_heal_target()
 	
 	if target != null:
 		single_heal(target)
 	
 	var enemy: Unit = find_nearest_enemy()
-	
+	# Run away if enemy is too close
 	if enemy != null and position.distance_to(enemy.position) < 100.0:
 		velocity = (position - enemy.position).normalized() * MOVEMENT_SPEED
 	else: 
+		# follow the team formation
 		var support_position: Vector2 = team_ai.get_unit_position(self)
 		
 		if position.distance_to(support_position) > 20.0:
@@ -26,15 +29,16 @@ func _physics_process(delta: float) -> void:
 		else:
 			velocity = Vector2.ZERO
 	move_and_slide()
-
+# Finds the ally with the lowet health
 func find_heal_target() -> Unit:
 	var target: Unit = null
 	var lowest_health: float = 100.0
 	
 	for ally in GameManager.right_team_units:
+		# Skip the dead ones
 		if not is_instance_valid(ally) or ally.is_dead:
 			continue
-
+		# healing range
 		if position.distance_to(ally.position) > 350.0:
 			continue
 
@@ -42,6 +46,7 @@ func find_heal_target() -> Unit:
 			lowest_health = ally.current_health
 			target = ally
 	return target
+# Count tha allies that needs healing that is near
 func count_injured_allies() -> int:
 	var count: int = 0
 	
@@ -52,7 +57,7 @@ func count_injured_allies() -> int:
 			if ally.current_health <= 80.0:
 				count += 1
 	return count
-
+# Find the closest enemy
 func find_nearest_enemy() -> Unit:
 	var nearest_enemy: Unit = null
 	var closest_distance: float = INF
@@ -68,6 +73,7 @@ func find_nearest_enemy() -> Unit:
 			nearest_enemy = enemy
 
 	return nearest_enemy
+#following the team
 func find_support_position() -> Vector2:
 	var center: Vector2 = Vector2.ZERO
 	var count: int = 0
@@ -75,7 +81,7 @@ func find_support_position() -> Vector2:
 	for ally in GameManager.right_team_units:
 		if not is_instance_valid(ally) or ally.is_dead:
 			continue
-
+		#skip the healer
 		if ally == self:
 			continue
 
@@ -84,7 +90,7 @@ func find_support_position() -> Vector2:
 
 	if count == 0:
 		return position
-
+	#Find the middle of the team
 	center = center / count
 
 	return center + Vector2(70.0, 0.0)
