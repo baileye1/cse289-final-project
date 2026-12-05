@@ -6,7 +6,7 @@ var team_center: Vector2 = Vector2.ZERO
 var team_target: Unit = null
 var formation_indices: Dictionary = {}
 
-# Formation positions
+#Formation positions
 var formation_offsets = [
 	Vector2(90, -25),
 	Vector2(90, 25),
@@ -27,13 +27,13 @@ func _physics_process(delta: float) -> void:
 	team_center = find_team_center()
 	team_target = find_team_target()
 
-	# Move toward the enemy
+	#Move toward the enemy
 	if is_instance_valid(team_target):
 		if team_center.distance_to(team_target.position) > 100.0:
 			var direction = (team_target.position - team_center).normalized()
 			team_center += direction * 50.0
 
-# Find the center of the team
+#Find the center of the team
 func find_team_center() -> Vector2:
 	var center: Vector2 = Vector2.ZERO
 	var count: int = 0
