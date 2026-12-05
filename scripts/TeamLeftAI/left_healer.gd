@@ -7,7 +7,7 @@ func _physics_process(delta: float) -> void:
 	if is_dead:
 		return
 
-	# Heal multiple injured teammates
+	#Heal multiple injured teammates
 	if count_injured_allies() >= 2:
 		heal_group()
 
@@ -18,7 +18,7 @@ func _physics_process(delta: float) -> void:
 
 	var enemy: Unit = find_nearest_enemy()
 
-	# Move away if an enemy gets too close
+	#Move away if an enemy gets too close
 	if enemy != null and position.distance_to(enemy.position) < 100.0:
 		velocity = (position - enemy.position).normalized() * MOVEMENT_SPEED
 	else:
@@ -31,7 +31,7 @@ func _physics_process(delta: float) -> void:
 
 	move_and_slide()
 
-# Find the teammate with the lowest health
+#Find the teammate with the lowest health
 func find_heal_target() -> Unit:
 	var target: Unit = null
 	var lowest_health: float = 100.0
@@ -49,7 +49,7 @@ func find_heal_target() -> Unit:
 
 	return target
 
-# Count nearby injured teammates
+#Count nearby injured teammates
 func count_injured_allies() -> int:
 	var count: int = 0
 
@@ -63,7 +63,7 @@ func count_injured_allies() -> int:
 
 	return count
 
-# Find the closest enemy
+#Find the closest enemy
 func find_nearest_enemy() -> Unit:
 	var nearest_enemy: Unit = null
 	var closest_distance: float = INF
@@ -80,7 +80,7 @@ func find_nearest_enemy() -> Unit:
 
 	return nearest_enemy
 
-# Find a position behind the team
+#Find a position behind the team
 func find_support_position() -> Vector2:
 	var center: Vector2 = Vector2.ZERO
 	var count: int = 0
